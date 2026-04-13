@@ -1,0 +1,42 @@
+{
+  "title": "日本列島ドミノ倒し",
+  "duration": 30,
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 3.0,
+      "text": "日本をドミノで倒してみたのだ！",
+      "note": "冒頭フック：AIが作った1万個のドミノ"
+    },
+    {
+      "start": 3.0,
+      "end": 10.0,
+      "text": "北海道から連鎖スタート。広大な北の大地は、ゆったりと大きなドミノが倒れていく。",
+      "note": "Hokkaido - sparse, large dominoes"
+    },
+    {
+      "start": 10.0,
+      "end": 16.0,
+      "text": "東京に差し掛かると…人口密度1万2千人のエリア！ドミノが超高速で連鎖する！",
+      "note": "Tokyo - dense, fast chain reaction with sparks"
+    },
+    {
+      "start": 16.0,
+      "end": 22.0,
+      "text": "大阪、名古屋と都市部を駆け抜け、離島へのギリギリの連鎖…届くか！？",
+      "note": "Kansai + suspenseful island chain"
+    },
+    {
+      "start": 22.0,
+      "end": 27.0,
+      "text": "九州まで完全制覇！1万個、全部倒れたのだ！",
+      "note": "Completion celebration"
+    },
+    {
+      "start": 27.0,
+      "end": 30.0,
+      "text": "あなたの住んでいる場所は何番目に倒れた？コメントで教えてほしいのだ！",
+      "note": "CTA"
+    }
+  ]
+}

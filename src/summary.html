@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本列島ドミノ倒し - Summary</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: 'Arial Black', 'Helvetica Neue', sans-serif;
+  background: linear-gradient(-45deg, #1a0a00, #2d1000, #1a0505, #0d0a1a);
+  background-size: 400% 400%;
+  animation: gradientMove 8s ease infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes gradientMove {
+  0%, 100% { background-position: 0% 50%; }
+  50%       { background-position: 100% 50%; }
+}
+
+#app {
+  width: 390px;
+  height: 844px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 30px;
+}
+
+/* Floating particles */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: float linear infinite;
+}
+@keyframes float {
+  0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 0.6; }
+  100% { transform: translateY(-900px) rotate(720deg); opacity: 0; }
+}
+
+/* Title */
+#title {
+  text-align: center;
+  margin-bottom: 20px;
+  opacity: 1;
+  z-index: 10;
+}
+
+#title-main {
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 2px;
+  filter: drop-shadow(0 0 12px rgba(255,100,0,1));
+  line-height: 1.3;
+}
+
+#title-sub {
+  font-size: 14px;
+  color: #ff9060;
+  letter-spacing: 4px;
+  margin-top: 6px;
+  filter: drop-shadow(0 0 6px rgba(255,100,0,0.8));
+}
+
+/* Domino SVG diagram */
+#diagram {
+  width: 100%;
+  margin-bottom: 18px;
+  z-index: 10;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeSlideIn 0.5s ease 1s forwards;
+}
+
+@keyframes fadeSlideIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Description */
+#description {
+  font-size: 15px;
+  color: #ffddcc;
+  text-align: center;
+  line-height: 1.6;
+  margin-bottom: 22px;
+  z-index: 10;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: fadeSlideIn 0.5s ease 1.2s forwards;
+}
+
+/* Prompt box */
+#prompt-box {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,100,0,0.4);
+  border-radius: 12px;
+  padding: 16px 18px;
+  z-index: 10;
+}
+
+#prompt-heading {
+  font-size: 11px;
+  color: #ff9060;
+  letter-spacing: 3px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  opacity: 0;
+  animation: fadeSlideIn 0.4s ease 2s forwards;
+}
+
+.prompt-line {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  opacity: 0;
+}
+
+.prompt-bullet {
+  color: #ff6030;
+  font-size: 14px;
+  margin-right: 8px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.prompt-text {
+  font-size: 13px;
+  color: #ffffff;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 0;
+  border-right: 2px solid #ff6030;
+  line-height: 1.5;
+}
+
+.prompt-line:nth-child(2) { animation: showLine 0.1s ease 3s forwards; }
+.prompt-line:nth-child(3) { animation: showLine 0.1s ease 4s forwards; }
+.prompt-line:nth-child(4) { animation: showLine 0.1s ease 5s forwards; }
+
+@keyframes showLine { to { opacity: 1; } }
+
+.prompt-line:nth-child(2) .prompt-text {
+  animation: typing 0.8s steps(35, end) 3.1s forwards;
+}
+.prompt-line:nth-child(3) .prompt-text {
+  animation: typing 0.8s steps(35, end) 4.1s forwards;
+}
+.prompt-line:nth-child(4) .prompt-text {
+  animation: typing 0.8s steps(35, end) 5.1s forwards;
+}
+
+@keyframes typing {
+  from { width: 0; border-right-color: #ff6030; }
+  to   { width: 100%; border-right-color: transparent; }
+}
+
+/* Source */
+#source {
+  font-size: 0.7rem;
+  color: #606060;
+  margin-top: 12px;
+  text-align: center;
+  z-index: 10;
+  opacity: 0;
+  animation: fadeSlideIn 0.4s ease 5.5s forwards;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Background particles -->
+  <script>
+    // Generate particles immediately
+    for (let i = 0; i < 20; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = 2 + Math.random() * 4;
+      const hue = 10 + Math.random() * 30;
+      p.style.cssText = `
+        width:${size}px; height:${size}px;
+        background: hsl(${hue},100%,60%);
+        left:${Math.random()*100}%;
+        bottom:${-10 + Math.random() * 20}px;
+        animation-duration:${6 + Math.random() * 8}s;
+        animation-delay:${Math.random() * 6}s;
+        box-shadow: 0 0 ${size*2}px hsl(${hue},100%,60%);
+      `;
+      document.currentScript.parentElement.appendChild(p);
+    }
+  </script>
+
+  <!-- Title -->
+  <div id="title">
+    <div id="title-main">日本列島<br>ドミノ倒し</div>
+    <div id="title-sub">DOMINO CHAIN REACTION</div>
+  </div>
+
+  <!-- SVG Diagram: animated domino chain -->
+  <div id="diagram">
+    <svg viewBox="0 0 342 140" xmlns="http://www.w3.org/2000/svg" width="100%">
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Background -->
+      <rect width="342" height="140" rx="8" fill="rgba(0,0,0,0.4)" stroke="rgba(255,100,0,0.3)" stroke-width="1"/>
+
+      <!-- Label: 北海道 -->
+      <text x="28" y="20" font-size="9" fill="#ff9060" font-weight="bold" letter-spacing="1">北海道</text>
+      <!-- Label: 東京 -->
+      <text x="148" y="20" font-size="9" fill="#ff4400" font-weight="bold" letter-spacing="1">東京</text>
+      <!-- Label: 九州 -->
+      <text x="280" y="20" font-size="9" fill="#ff9060" font-weight="bold" letter-spacing="1">九州</text>
+
+      <!-- Chain wave line -->
+      <line x1="30" y1="100" x2="310" y2="100" stroke="rgba(255,100,0,0.15)" stroke-width="1" stroke-dasharray="4,4"/>
+
+      <!-- Standing dominoes (left region - sparse) -->
+      <g filter="url(#glow)">
+        <rect x="20" y="68" width="8" height="30" rx="1" fill="#4488cc" opacity="0.9"/>
+        <rect x="36" y="68" width="8" height="30" rx="1" fill="#4488cc" opacity="0.9"/>
+        <rect x="52" y="68" width="8" height="30" rx="1" fill="#4488cc" opacity="0.9"/>
+        <rect x="68" y="68" width="8" height="30" rx="1" fill="#4488cc" opacity="0.9"/>
+      </g>
+
+      <!-- Domino 1 falling (animation) -->
+      <g transform="translate(20,98)" filter="url(#glow)">
+        <rect x="-4" y="-30" width="8" height="30" rx="1" fill="#66aaff">
+          <animateTransform attributeName="transform" type="rotate"
+            values="0 0 0; 85 0 0; 85 0 0" keyTimes="0;0.3;1"
+            dur="3s" repeatCount="indefinite"/>
+        </rect>
+      </g>
+      <g transform="translate(36,98)" filter="url(#glow)">
+        <rect x="-4" y="-30" width="8" height="30" rx="1" fill="#66aaff">
+          <animateTransform attributeName="transform" type="rotate"
+            values="0 0 0; 0 0 0; 85 0 0; 85 0 0" keyTimes="0;0.1;0.4;1"
+            dur="3s" repeatCount="indefinite"/>
+        </rect>
+      </g>
+
+      <!-- Dense region dominoes (center - Tokyo area) -->
+      <g filter="url(#glow)">
+        <rect x="136" y="75" width="5" height="24" rx="1" fill="#ff4400" opacity="0.9"/>
+        <rect x="145" y="75" width="5" height="24" rx="1" fill="#ff4400" opacity="0.9"/>
+        <rect x="154" y="75" width="5" height="24" rx="1" fill="#ff4400" opacity="0.9"/>
+        <rect x="163" y="75" width="5" height="24" rx="1" fill="#ff4400" opacity="0.9"/>
+        <rect x="172" y="75" width="5" height="24" rx="1" fill="#ff4400" opacity="0.9"/>
+        <rect x="181" y="75" width="5" height="24" rx="1" fill="#ff4400" opacity="0.9"/>
+      </g>
+
+      <!-- Dense dominoes falling fast -->
+      <g transform="translate(136,99)" filter="url(#glow)">
+        <rect x="-2.5" y="-24" width="5" height="24" rx="1" fill="#ff6622">
+          <animateTransform attributeName="transform" type="rotate"
+            values="0 0 0; 85 0 0; 85 0 0" keyTimes="0;0.15;1"
+            dur="3s" repeatCount="indefinite"/>
+        </rect>
+      </g>
+      <g transform="translate(145,99)" filter="url(#glow)">
+        <rect x="-2.5" y="-24" width="5" height="24" rx="1" fill="#ff6622">
+          <animateTransform attributeName="transform" type="rotate"
+            values="0 0 0; 0 0 0; 85 0 0; 85 0 0" keyTimes="0;0.12;0.22;1"
+            dur="3s" repeatCount="indefinite"/>
+        </rect>
+      </g>
+
+      <!-- Speed burst at Tokyo -->
+      <circle cx="160" cy="75" r="0" fill="none" stroke="#ff4400" stroke-width="1.5" opacity="0">
+        <animate attributeName="r" values="0;25;40" dur="1s" begin="1s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.8;0.3;0" dur="1s" begin="1s" repeatCount="indefinite"/>
+      </circle>
+
+      <!-- SPEED label -->
+      <text x="148" y="55" font-size="10" fill="#ff4400" font-weight="bold" filter="url(#glow)">
+        超高速！
+        <animate attributeName="opacity" values="0;1;1;0" dur="3s" repeatCount="indefinite"/>
+      </text>
+
+      <!-- Right region dominoes -->
+      <g filter="url(#glow)">
+        <rect x="258" y="70" width="7" height="28" rx="1" fill="#ff9900" opacity="0.9"/>
+        <rect x="271" y="70" width="7" height="28" rx="1" fill="#ff9900" opacity="0.9"/>
+        <rect x="284" y="70" width="7" height="28" rx="1" fill="#ff9900" opacity="0.9"/>
+        <rect x="297" y="70" width="7" height="28" rx="1" fill="#ff9900" opacity="0.9"/>
+      </g>
+
+      <!-- Arrow showing direction -->
+      <path d="M90 105 L120 105" stroke="#ff9060" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.6"/>
+      <polygon points="122,105 116,102 116,108" fill="#ff9060" opacity="0.6"/>
+      <path d="M210 105 L250 105" stroke="#ff9060" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.6"/>
+      <polygon points="252,105 246,102 246,108" fill="#ff9060" opacity="0.6"/>
+
+      <!-- Count label -->
+      <text x="171" y="130" font-size="11" fill="#ffddcc" text-anchor="middle" font-weight="bold">
+        10,000個のドミノ
+      </text>
+    </svg>
+  </div>
+
+  <!-- Description -->
+  <div id="description">
+    人口密度が高い都市部ほど<br>ドミノが小さく密集し、超高速で連鎖する
+  </div>
+
+  <!-- Prompt box -->
+  <div id="prompt-box">
+    <div id="prompt-heading">PROMPT (要約)</div>
+
+    <div class="prompt-line">
+      <span class="prompt-bullet">▶</span>
+      <span class="prompt-text">日本地図に1万個のドミノを配置</span>
+    </div>
+    <div class="prompt-line">
+      <span class="prompt-bullet">▶</span>
+      <span class="prompt-text">人口密度でドミノの大きさと密度を変化</span>
+    </div>
+    <div class="prompt-line">
+      <span class="prompt-bullet">▶</span>
+      <span class="prompt-text">北海道から九州まで連鎖・HUD演出付き</span>
+    </div>
+  </div>
+
+  <div id="source">Data: 総務省統計局 人口集中地区 2020年</div>
+</div>
+</body>
+</html>

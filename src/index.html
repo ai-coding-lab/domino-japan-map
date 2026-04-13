@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日本列島ドミノ倒し</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #000;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  font-family: 'Arial Black', 'Helvetica Neue', sans-serif;
+  display: flex; align-items: center; justify-content: center;
+}
+
+#app {
+  width: 390px; height: 844px;
+  position: relative;
+  background: #07070f;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(255,80,0,0.15), 0 0 120px rgba(0,0,0,0.8);
+}
+
+/* Canvas layers */
+canvas {
+  position: absolute;
+  top: 80px; left: 0;
+  width: 390px; height: 410px;
+  pointer-events: none;
+}
+
+/* Intro overlay */
+#intro {
+  position: absolute; inset: 0;
+  background: #07070f;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 100;
+  padding: 32px 28px 80px;
+  transition: opacity 0.5s ease;
+}
+#intro-title {
+  font-size: 28px; font-weight: 900; color: #ff5500;
+  letter-spacing: 2px; text-align: center; line-height: 1.2;
+  filter: drop-shadow(0 0 16px rgba(255,85,0,0.8));
+  margin-bottom: 5px;
+}
+#intro-sub {
+  font-size: 10px; color: #445566; letter-spacing: 4px;
+  margin-bottom: 28px;
+}
+.intro-rule {
+  width: 100%;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,80,0,0.2);
+  border-radius: 10px;
+  padding: 13px 16px;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 14px;
+}
+.intro-rule-icon {
+  font-size: 20px; font-weight: 900; color: #ff8800;
+  filter: drop-shadow(0 0 6px rgba(255,130,0,0.7));
+  width: 30px; text-align: center; flex-shrink: 0;
+  line-height: 1;
+}
+.intro-rule-body { display: flex; flex-direction: column; gap: 3px; }
+.intro-rule-key  { font-size: 13px; font-weight: 900; color: #ffaa55; letter-spacing: 0.5px; }
+.intro-rule-val  { font-size: 11px; color: #667788; }
+#intro-count-wrap {
+  margin-top: 20px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+#intro-count {
+  font-size: 42px; font-weight: 900; color: #ff5500; line-height: 1;
+  filter: drop-shadow(0 0 12px rgba(255,85,0,0.7)); letter-spacing: -2px;
+}
+#intro-count-label { font-size: 10px; color: #445566; letter-spacing: 3px; }
+#intro-bar-wrap {
+  position: absolute; bottom: 36px; left: 32px; right: 32px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+#intro-loading-text { font-size: 10px; color: #334; letter-spacing: 2px; text-align: center; }
+#loading-bar  { height: 2px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+#loading-fill { height: 100%; width: 0%; background: #ff5500; border-radius: 2px; transition: width 0.3s ease;
+  box-shadow: 0 0 8px #ff5500; }
+
+/* Caption strip */
+#caption {
+  position: absolute;
+  top: 468px; left: 0; right: 0; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 20; pointer-events: none;
+  opacity: 0; transition: opacity 0.4s;
+}
+#caption-text {
+  font-size: 11px; font-weight: 700; color: #ffaa66;
+  letter-spacing: 0.8px;
+  text-shadow: 0 0 8px rgba(255,100,0,0.9), 0 1px 3px rgba(0,0,0,0.9);
+}
+
+/* ── HUD TOP (0–80px) ── */
+#hud-top {
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 80px;
+  background: #07070f;
+  border-bottom: 1px solid rgba(255,80,0,0.2);
+  padding: 8px 14px 7px;
+  z-index: 20;
+  pointer-events: none;
+  display: flex; flex-direction: column; gap: 6px;
+}
+#hud-row1 {
+  display: flex; align-items: baseline; justify-content: space-between;
+}
+#main-title {
+  font-size: 14px; font-weight: 900; color: #7799bb; letter-spacing: 0.5px;
+}
+#hud-count-area { display: flex; align-items: baseline; gap: 5px; }
+#domino-count {
+  font-size: 34px; font-weight: 900; color: #ff5500;
+  line-height: 1; letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 0 8px rgba(255,85,0,0.7));
+}
+#count-label { font-size: 9px; color: #334455; letter-spacing: 2px; font-weight: 700; }
+#progress-row { display: flex; align-items: center; gap: 7px; }
+#progress-track {
+  flex: 1; height: 4px; background: rgba(255,255,255,0.07); border-radius: 2px; overflow: hidden;
+}
+#progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #ff8800, #ff3300);
+  border-radius: 2px;
+  transition: width 0.06s linear;
+  box-shadow: 0 0 6px rgba(255,80,0,0.8);
+}
+#progress-pct { font-size: 9px; color: #445566; letter-spacing: 1px; font-weight: 700; width: 28px; text-align: right; }
+
+/* ── START BUTTON ── */
+#start-btn {
+  position: absolute;
+  top: 416px; left: 50%; transform: translateX(-50%);
+  z-index: 30;
+  background: transparent;
+  color: #ff5500;
+  border: 1.5px solid #ff5500;
+  border-radius: 50px;
+  padding: 12px 40px; font-size: 15px; font-weight: 900;
+  cursor: pointer; letter-spacing: 3px;
+  box-shadow: 0 0 16px rgba(255,85,0,0.3), inset 0 0 16px rgba(255,85,0,0.05);
+  transition: all 0.2s;
+  text-shadow: 0 0 10px rgba(255,85,0,0.8);
+}
+#start-btn:hover {
+  background: rgba(255,85,0,0.12);
+  box-shadow: 0 0 28px rgba(255,85,0,0.5), inset 0 0 20px rgba(255,85,0,0.1);
+}
+#start-btn:active  { transform: translateX(-50%) scale(0.96); }
+#start-btn:disabled {
+  color: #334; border-color: #334;
+  box-shadow: none; text-shadow: none; cursor: not-allowed;
+}
+
+/* ── PREFECTURE PANEL (490–844px) ── */
+#pref-panel {
+  position: absolute;
+  top: 490px; left: 0; right: 0; height: 354px;
+  background: #050509;
+  border-top: 1px solid rgba(255,80,0,0.25);
+  display: flex; flex-direction: column;
+  padding: 5px 4px 4px;
+  z-index: 10;
+}
+#panel-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 6px 4px;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  margin-bottom: 2px;
+}
+#panel-title { font-size: 8px; font-weight: 700; color: #334455; letter-spacing: 2.5px; }
+#panel-active {
+  font-size: 11px; font-weight: 900; color: #ff6600;
+  letter-spacing: 1px; min-width: 80px; text-align: right;
+  filter: drop-shadow(0 0 4px rgba(255,100,0,0.7));
+}
+
+#pref-cols {
+  flex: 1; display: flex; gap: 2px; overflow: hidden;
+}
+.pref-col { flex: 1; display: flex; flex-direction: column; }
+
+.pref-row {
+  display: flex; align-items: center;
+  height: 20px; padding: 0 3px; gap: 3px;
+  border-left: 2px solid transparent;
+  transition: border-color 0.1s, background 0.1s;
+}
+.pref-row.active {
+  background: rgba(255,80,0,0.08);
+  border-left-color: #ff5500;
+}
+
+.pref-name {
+  font-size: 9px; font-weight: 700; color: #556677;
+  width: 28px; flex-shrink: 0;
+  overflow: hidden; white-space: nowrap; line-height: 1;
+}
+.pref-row.active .pref-name { color: #ff9966; }
+
+.pref-bar-track {
+  flex: 1; height: 6px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px; overflow: hidden; position: relative;
+}
+.pref-bar-fill {
+  position: absolute; top: 0; left: 0;
+  height: 100%; width: 0%;
+  border-radius: 2px;
+  transition: width 0.07s linear;
+}
+.pref-count {
+  font-size: 8px; color: #334455;
+  width: 24px; text-align: right;
+  font-variant-numeric: tabular-nums; font-weight: 700;
+  flex-shrink: 0;
+}
+.pref-row.active .pref-count { color: #cc7744; }
+
+/* End message */
+#end-msg {
+  position: absolute;
+  top: 555px; left: 0; right: 0;
+  text-align: center;
+  z-index: 25; pointer-events: none;
+  opacity: 0; transition: opacity 0.8s;
+  background: rgba(5,5,9,0.95);
+  padding: 22px 16px;
+}
+#end-msg p { font-size: 15px; color: #8899bb; line-height: 1.9; }
+#end-msg strong { color: #ff6600; font-size: 14px; filter: drop-shadow(0 0 6px rgba(255,100,0,0.7)); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Intro overlay -->
+  <div id="intro">
+    <div id="intro-title">日本列島<br>ドミノ倒し</div>
+    <div id="intro-sub">DOMINO CHAIN REACTION</div>
+
+    <div class="intro-rule">
+      <div class="intro-rule-icon">広</div>
+      <div class="intro-rule-body">
+        <div class="intro-rule-key">面積 ＝ ドミノの数</div>
+        <div class="intro-rule-val">広い都道府県ほどドミノが多い</div>
+      </div>
+    </div>
+
+    <div class="intro-rule">
+      <div class="intro-rule-icon">密</div>
+      <div class="intro-rule-body">
+        <div class="intro-rule-key">人口密度 ＝ 倒れにくさ</div>
+        <div class="intro-rule-val">都市部は密集し、連鎖が遅い</div>
+      </div>
+    </div>
+
+    <div id="intro-count-wrap">
+      <span id="intro-count">10,000</span>
+      <span id="intro-count-label">AI配置ドミノ</span>
+    </div>
+
+    <div id="intro-bar-wrap">
+      <div id="intro-loading-text">地図データを読み込み中…</div>
+      <div id="loading-bar"><div id="loading-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Canvas layers (map area only: top=80px, height=410px) -->
+  <canvas id="map-canvas"></canvas>
+  <canvas id="fill-canvas"></canvas>
+  <canvas id="sparks-canvas"></canvas>
+
+  <!-- HUD top -->
+  <div id="hud-top">
+    <div id="hud-row1">
+      <span id="main-title">日本列島ドミノ倒し</span>
+      <div id="hud-count-area">
+        <span id="domino-count">0</span>
+        <span id="count-label">FALLEN</span>
+      </div>
+    </div>
+    <div id="progress-row">
+      <div id="progress-track"><div id="progress-fill"></div></div>
+      <span id="progress-pct">0%</span>
+    </div>
+  </div>
+
+  <!-- Prefecture panel (built by JS) -->
+  <div id="pref-panel">
+    <div id="panel-header">
+      <span id="panel-title">CHAIN REACTION</span>
+      <span id="panel-active">—</span>
+    </div>
+    <div id="pref-cols">
+      <div class="pref-col" id="pref-col-0"></div>
+      <div class="pref-col" id="pref-col-1"></div>
+      <div class="pref-col" id="pref-col-2"></div>
+    </div>
+  </div>
+
+  <!-- Caption strip (appears during animation) -->
+  <div id="caption"><span id="caption-text"></span></div>
+
+  <!-- Start button -->
+  <button id="start-btn" disabled>読み込み中…</button>
+
+  <!-- End message -->
+  <div id="end-msg">
+    <p>あなたの住んでいる場所は<br>何番目に倒れた？</p>
+    <strong>コメントで教えてほしいのだ！</strong>
+  </div>
+
+</div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+const W = 390, MAP_H = 410;   // canvas dimensions
+const H = 844;                 // app height
+const MAP_TOP = 80;            // canvas top offset in app
+const TOPOJSON_URL = 'https://raw.githubusercontent.com/dataofjapan/land/master/japan.topojson';
+
+// ── Density zones ──
+const DENSITY_ZONES = [
+  { lon: 139.7, lat: 35.7, r: 0.9,  d: 6340 },
+  { lon: 135.5, lat: 34.7, r: 0.6,  d: 4640 },
+  { lon: 139.6, lat: 35.4, r: 0.55, d: 3840 },
+  { lon: 139.6, lat: 35.9, r: 0.45, d: 1930 },
+  { lon: 140.1, lat: 35.6, r: 0.5,  d: 1210 },
+  { lon: 136.9, lat: 35.2, r: 0.5,  d: 1460 },
+  { lon: 135.0, lat: 34.7, r: 0.4,  d: 2700 },
+  { lon: 135.8, lat: 34.9, r: 0.38, d: 1780 },
+  { lon: 130.4, lat: 33.6, r: 0.45, d: 1030 },
+  { lon: 141.3, lat: 43.1, r: 0.45, d: 880  },
+  { lon: 132.5, lat: 34.4, r: 0.38, d: 740  },
+  { lon: 130.5, lat: 31.6, r: 0.35, d: 890  },
+  { lon: 127.7, lat: 26.2, r: 0.45, d: 630  },
+  { lon: 141.0, lat: 38.3, r: 0.4,  d: 320  },
+  { lon: 130.9, lat: 32.7, r: 0.35, d: 540  },
+];
+
+function getDensityAt(lon, lat) {
+  let maxD = 80;
+  for (const z of DENSITY_ZONES) {
+    const dist = Math.hypot(lon - z.lon, lat - z.lat);
+    if (dist < z.r) {
+      const f = 1 - dist / z.r;
+      maxD = Math.max(maxD, 80 + (z.d - 80) * f);
+    }
+  }
+  return Math.round(maxD);
+}
+
+function getDominoDims(density) {
+  if (density > 3000) return { w: 3, h: 4  };
+  if (density > 1500) return { w: 4, h: 6  };
+  if (density > 600)  return { w: 5, h: 7  };
+  if (density > 200)  return { w: 7, h: 10 };
+  return                     { w: 9, h: 13 };
+}
+
+function getDominoColor(density) {
+  if (density > 3000) return '#ff2200';
+  if (density > 1500) return '#ff8800';
+  if (density > 600)  return '#ffdd00';
+  if (density > 200)  return '#00aaff';
+  return                     '#00ddaa';
+}
+
+// ── State ──
+let projection, landRaster, prefRaster, prefNames;
+let geoFeatures = null;   // TopoJSON features stored for fill rendering
+let pathGenerator = null; // d3 path generator (context set per draw call)
+let dominoes = [], particles = [];
+let chainIndex = 0, fallenCount = 0;
+let running = false, lastTime = 0;
+let audioCtx = null;
+
+// Prefecture panel state
+let prefRows = [];        // sorted N→S display order
+let rawToPrefRow = [];    // rawToPrefRow[rawIdx] = prefRow
+
+const mapCanvas  = document.getElementById('map-canvas');
+const fillCanvas = document.getElementById('fill-canvas');
+const sparksCanvas = document.getElementById('sparks-canvas');
+const mapCtx   = mapCanvas.getContext('2d');
+const fillCtx  = fillCanvas.getContext('2d');
+const sparksCtx = sparksCanvas.getContext('2d');
+[mapCanvas, fillCanvas, sparksCanvas].forEach(c => {
+  c.width = W; c.height = MAP_H;
+});
+
+// ── Raster helpers ──
+function isOnLand(px, py) {
+  const x = Math.round(px), y = Math.round(py);
+  if (x < 0 || y < 0 || x >= W || y >= MAP_H) return false;
+  return landRaster[(y * W + x) * 4 + 3] > 128;
+}
+function getPrefRawIdxAt(px, py) {
+  const x = Math.round(px), y = Math.round(py);
+  if (x < 0 || y < 0 || x >= W || y >= MAP_H) return -1;
+  const i = (y * W + x) * 4;
+  const code = prefRaster[i] | (prefRaster[i + 1] << 8);
+  return code > 0 ? code - 1 : -1;
+}
+
+// ── Init ──
+async function init() {
+  const introStart = performance.now();
+  const fill = document.getElementById('loading-fill');
+
+  fill.style.width = '15%';
+  const topo = await d3.json(TOPOJSON_URL);
+  fill.style.width = '50%';
+
+  const key = Object.keys(topo.objects)[0];
+  const features = topojson.feature(topo, topo.objects[key]).features;
+
+  const japanMesh = topojson.merge(topo, topo.objects[key].geometries);
+  const japanOutline = { type: 'Feature', geometry: japanMesh, properties: {} };
+
+  // Fit projection to map canvas area
+  projection = d3.geoMercator()
+    .fitExtent([[6, 4], [384, MAP_H - 4]], japanOutline);
+
+  const geoPath = d3.geoPath().projection(projection);
+
+  // Store globally for fill rendering
+  geoFeatures = features;
+  pathGenerator = d3.geoPath().projection(projection);
+
+  // Render map
+  renderMap(mapCtx, geoPath, features, topo, key);
+  fill.style.width = '65%';
+
+  // Land raster
+  const offC = document.createElement('canvas');
+  offC.width = W; offC.height = MAP_H;
+  const offX = offC.getContext('2d');
+  const offP = d3.geoPath().projection(projection).context(offX);
+  offX.fillStyle = '#000';
+  offX.beginPath(); offP(japanOutline); offX.fill();
+  landRaster = offX.getImageData(0, 0, W, MAP_H).data;
+
+  // Prefecture raster
+  prefNames = features.map(f => f.properties.nam_ja || f.properties.name || '');
+  const pC = document.createElement('canvas');
+  pC.width = W; pC.height = MAP_H;
+  const pX = pC.getContext('2d');
+  features.forEach((f, i) => {
+    pX.fillStyle = `rgb(${(i+1) & 0xff},${((i+1)>>8) & 0xff},0)`;
+    pX.beginPath();
+    d3.geoPath().projection(projection).context(pX)(f);
+    pX.fill();
+  });
+  prefRaster = pX.getImageData(0, 0, W, MAP_H).data;
+  fill.style.width = '75%';
+
+  // Build prefecture panel (needs features for centroid sort)
+  buildPrefPanel(features);
+
+  // Generate dominoes
+  dominoes = generateDominoes();
+  fill.style.width = '88%';
+
+  // Compute per-pref totals and average density → bar color
+  const dSum = new Array(features.length).fill(0);
+  const dCnt = new Array(features.length).fill(0);
+  for (const d of dominoes) {
+    if (d.rawIdx >= 0) {
+      const row = rawToPrefRow[d.rawIdx];
+      if (row) { row.total++; dSum[d.rawIdx] += d.density; dCnt[d.rawIdx]++; }
+    }
+  }
+  for (const row of prefRows) {
+    if (dCnt[row.rawIdx] > 0) {
+      row.density = dSum[row.rawIdx] / dCnt[row.rawIdx];
+      row.barEl.style.background = getDominoColor(row.density);
+    }
+    row.totalEl.textContent = row.total;
+  }
+  fill.style.width = '100%';
+
+  document.getElementById('domino-count').textContent = '0';
+
+  // Keep intro visible for at least 2s so rules can be read
+  const elapsed = performance.now() - introStart;
+  const delay = Math.max(0, 2000 - elapsed);
+  setTimeout(() => {
+    const intro = document.getElementById('intro');
+    intro.style.opacity = '0';
+    setTimeout(() => { intro.style.display = 'none'; }, 500);
+    const btn = document.getElementById('start-btn');
+    btn.disabled = false;
+    btn.textContent = '▶ START';
+  }, delay);
+}
+
+// ── Prefecture panel builder ──
+function buildPrefPanel(features) {
+  // Sort prefectures north → south by centroid latitude
+  const sorted = features.map((f, rawIdx) => {
+    const [, lat] = d3.geoCentroid(f);
+    const name = (f.properties.nam_ja || f.properties.name || '')
+      .replace(/[都道府県]$/, '');
+    return { rawIdx, name, lat };
+  }).sort((a, b) => b.lat - a.lat);  // descending lat = north first
+
+  rawToPrefRow = new Array(features.length).fill(null);
+
+  // 3 columns
+  const perCol = Math.ceil(sorted.length / 3);
+  const cols = [
+    document.getElementById('pref-col-0'),
+    document.getElementById('pref-col-1'),
+    document.getElementById('pref-col-2'),
+  ];
+
+  sorted.forEach((pref, i) => {
+    const colIdx = Math.floor(i / perCol);
+    const col = cols[Math.min(colIdx, 2)];
+
+    const row = document.createElement('div');
+    row.className = 'pref-row';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'pref-name';
+    nameEl.textContent = pref.name;
+
+    const track = document.createElement('div');
+    track.className = 'pref-bar-track';
+    const bar = document.createElement('div');
+    bar.className = 'pref-bar-fill';
+    bar.style.background = '#ccc';
+    track.appendChild(bar);
+
+    const count = document.createElement('span');
+    count.className = 'pref-count';
+    count.textContent = '0';
+
+    row.appendChild(nameEl);
+    row.appendChild(track);
+    row.appendChild(count);
+    col.appendChild(row);
+
+    const prefRowObj = {
+      rawIdx: pref.rawIdx,
+      name: pref.name,
+      total: 0, fallen: 0, density: 80,
+      barEl: bar, countEl: count, rowEl: row,
+      totalEl: count, // reuse count el to show total before start
+    };
+    prefRows.push(prefRowObj);
+    rawToPrefRow[pref.rawIdx] = prefRowObj;
+  });
+}
+
+// ── Map rendering (dark neon theme) ──
+function renderMap(ctx, geoPath, features, topo, key) {
+  // Dark background fill
+  ctx.fillStyle = '#07070f';
+  ctx.fillRect(0, 0, W, MAP_H);
+
+  // Japan land — very dark blue-gray base
+  features.forEach(f => {
+    ctx.beginPath();
+    geoPath.context(ctx)(f);
+    ctx.fillStyle = '#0e1420';
+    ctx.fill();
+    // Prefecture borders — subtle
+    ctx.strokeStyle = 'rgba(50,80,130,0.35)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  });
+
+  // Coastline — blue glow
+  const mesh = topojson.mesh(topo, topo.objects[key], (a, b) => a === b);
+  ctx.save();
+  ctx.shadowColor = 'rgba(60,140,255,0.6)';
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  d3.geoPath().projection(projection).context(ctx)(mesh);
+  ctx.strokeStyle = 'rgba(80,160,255,0.9)';
+  ctx.lineWidth = 1.0;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── Domino generation ──
+function generateDominoes() {
+  const list = [];
+  let attempts = 0;
+  while (list.length < 10000 && attempts < 400000) {
+    attempts++;
+    const px = 6 + Math.random() * (W - 12);
+    const py = 4 + Math.random() * (MAP_H - 8);
+    if (!isOnLand(px, py)) continue;
+
+    const [lon, lat] = projection.invert([px, py]);
+    const density = getDensityAt(lon, lat);
+    const rawIdx = getPrefRawIdxAt(px, py);
+    const dims = getDominoDims(density);
+
+    list.push({
+      x: px, y: py,
+      w: dims.w, h: dims.h,
+      angle: (Math.random() - 0.5) * 0.35,
+      fallen: false, fallAngle: 0,
+      fallDir: Math.random() > 0.5 ? 1 : -1,
+      density, rawIdx,
+      order: py + (Math.random() - 0.5) * 25,
+    });
+  }
+  list.sort((a, b) => a.order - b.order);
+  return list;
+}
+
+// ── Prefecture fill rendering (replaces individual domino drawing) ──
+function renderFills() {
+  fillCtx.clearRect(0, 0, W, MAP_H);
+  if (!geoFeatures || !pathGenerator) return;
+
+  // Pass 1: solid color fill, alpha = progress ratio
+  fillCtx.globalCompositeOperation = 'source-over';
+  for (const row of prefRows) {
+    if (row.total === 0 || row.fallen === 0) continue;
+    const ratio = row.fallen / row.total;
+    const color = getDominoColor(row.density);
+    // Start at 15% opacity, grow to 85%
+    fillCtx.globalAlpha = 0.15 + ratio * 0.70;
+    fillCtx.fillStyle = color;
+    fillCtx.beginPath();
+    pathGenerator.context(fillCtx)(geoFeatures[row.rawIdx]);
+    fillCtx.fill();
+  }
+
+  // Pass 2: additive inner glow for completed/near-completed prefectures
+  fillCtx.globalCompositeOperation = 'lighter';
+  for (const row of prefRows) {
+    if (row.total === 0 || row.fallen === 0) continue;
+    const ratio = row.fallen / row.total;
+    if (ratio < 0.3) continue;
+    fillCtx.globalAlpha = (ratio - 0.3) * 0.18;
+    fillCtx.fillStyle = getDominoColor(row.density);
+    fillCtx.beginPath();
+    pathGenerator.context(fillCtx)(geoFeatures[row.rawIdx]);
+    fillCtx.fill();
+  }
+
+  // Pass 3: active prefecture bright pulse
+  if (chainIndex > 0 && chainIndex <= dominoes.length) {
+    const d = dominoes[Math.min(chainIndex, dominoes.length - 1)];
+    if (d.rawIdx >= 0) {
+      const row = rawToPrefRow[d.rawIdx];
+      if (row && row.total > 0) {
+        fillCtx.globalAlpha = 0.25;
+        fillCtx.fillStyle = getDominoColor(row.density);
+        fillCtx.beginPath();
+        pathGenerator.context(fillCtx)(geoFeatures[row.rawIdx]);
+        fillCtx.fill();
+      }
+    }
+  }
+
+  fillCtx.globalCompositeOperation = 'source-over';
+  fillCtx.globalAlpha = 1;
+}
+
+// ── Particles ──
+function spawnSparks(x, y, density) {
+  const n = density > 3000 ? 12 : density > 600 ? 6 : 3;
+  const hue = density > 3000 ? 10 : density > 1500 ? 25 : density > 600 ? 45 : density > 200 ? 200 : 165;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 2 + Math.random() * 4;
+    particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 1,
+      life: 1.0, decay: 0.04 + Math.random() * 0.05,
+      r: 1.5 + Math.random() * 2.5,
+      hue: hue + (Math.random() - 0.5) * 20 });
+  }
+}
+
+function updateSparks() {
+  sparksCtx.clearRect(0, 0, W, MAP_H);
+  particles = particles.filter(p => p.life > 0);
+  // Additive blending for neon glow
+  sparksCtx.globalCompositeOperation = 'lighter';
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= p.decay;
+    sparksCtx.beginPath();
+    sparksCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    sparksCtx.fillStyle = `hsla(${p.hue},100%,65%,${p.life * 0.9})`;
+    sparksCtx.fill();
+  }
+  sparksCtx.globalCompositeOperation = 'source-over';
+}
+
+// ── Audio ──
+function initAudio() {
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+}
+function playClick(density) {
+  if (!audioCtx || Math.random() > 0.18) return;
+  const freq = Math.min(900, 200 + density * 0.04);
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  const now = audioCtx.currentTime;
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.25, now + 0.12);
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.18);
+}
+
+// ── Caption text ──
+function getCaptionText(d) {
+  const name = (d.rawIdx >= 0 && rawToPrefRow[d.rawIdx]) ? rawToPrefRow[d.rawIdx].name : '';
+  const prefix = name ? name + ' ── ' : '';
+  if (d.density > 3000) return prefix + '超過密！ドミノが密集しすぎて激スロー…';
+  if (d.density > 1500) return prefix + '高密度エリア　じわじわ連鎖中';
+  if (d.density > 600)  return prefix + '中密度エリア　着実に連鎖中';
+  if (d.density > 200)  return prefix + '地方エリア　スピードアップ！';
+  return prefix + '広大な大地！高速連鎖！';
+}
+
+// ── Chain animation ──
+function getBatchSize(density, dt) {
+  const speed = density > 3000 ? 1.5 : density > 1500 ? 3 : density > 600 ? 6 : density > 200 ? 11 : 20;
+  return Math.max(1, Math.floor(speed * dt / 16.7));
+}
+
+function start() {
+  initAudio();
+  document.getElementById('start-btn').style.display = 'none';
+  // Reset
+  for (const d of dominoes) d.fallen = false;
+  for (const row of prefRows) {
+    row.fallen = 0;
+    row.barEl.style.width = '0%';
+    row.barEl.style.boxShadow = 'none';
+    row.countEl.textContent = '0';
+    row.rowEl.classList.remove('active');
+  }
+  fillCtx.clearRect(0, 0, W, MAP_H);
+  sparksCtx.clearRect(0, 0, W, MAP_H);
+  particles = [];
+  running = true; chainIndex = 0; fallenCount = 0;
+  lastTime = performance.now();
+  requestAnimationFrame(animate);
+}
+
+function animate(ts) {
+  if (!running) return;
+  const dt = Math.min(ts - lastTime, 50);
+  lastTime = ts;
+
+  // Advance chain
+  if (chainIndex < dominoes.length) {
+    const batch = getBatchSize(dominoes[chainIndex].density, dt);
+    for (let i = 0; i < batch && chainIndex < dominoes.length; i++) {
+      const d = dominoes[chainIndex++];
+      d.fallen = true; fallenCount++;
+      spawnSparks(d.x, d.y, d.density);
+      playClick(d.density);
+
+      // Update prefecture panel bar
+      if (d.rawIdx >= 0) {
+        const row = rawToPrefRow[d.rawIdx];
+        if (row) {
+          row.fallen++;
+          const pct = row.total > 0 ? (row.fallen / row.total * 100) : 0;
+          row.barEl.style.width = pct + '%';
+          row.barEl.style.boxShadow = `0 0 5px ${getDominoColor(row.density)}`;
+          row.countEl.textContent = row.fallen;
+        }
+      }
+    }
+  }
+
+  // Highlight active prefecture row
+  if (chainIndex < dominoes.length && chainIndex > 0) {
+    const lastD = dominoes[chainIndex - 1];
+    if (lastD.rawIdx >= 0) {
+      const activeRow = rawToPrefRow[lastD.rawIdx];
+      if (activeRow && !activeRow.rowEl.classList.contains('active')) {
+        // Remove previous active
+        document.querySelectorAll('.pref-row.active').forEach(el => el.classList.remove('active'));
+        activeRow.rowEl.classList.add('active');
+        document.getElementById('panel-active').textContent = activeRow.name;
+      }
+    }
+  }
+
+  renderFills();
+  updateSparks();
+
+  // Chain front — bright dot + radial glow at current position
+  if (chainIndex < dominoes.length) {
+    const cd = dominoes[chainIndex];
+    const color = getDominoColor(cd.density);
+    sparksCtx.save();
+    sparksCtx.globalCompositeOperation = 'lighter';
+
+    // Outer glow
+    const gr = sparksCtx.createRadialGradient(cd.x, cd.y, 0, cd.x, cd.y, 55);
+    gr.addColorStop(0,   'rgba(255,230,120,0.5)');
+    gr.addColorStop(0.25,'rgba(255,140,0,0.25)');
+    gr.addColorStop(1,   'rgba(255,60,0,0)');
+    sparksCtx.fillStyle = gr;
+    sparksCtx.beginPath(); sparksCtx.arc(cd.x, cd.y, 55, 0, Math.PI * 2); sparksCtx.fill();
+
+    // Bright center dot
+    sparksCtx.globalAlpha = 0.9;
+    sparksCtx.fillStyle = '#ffffff';
+    sparksCtx.beginPath(); sparksCtx.arc(cd.x, cd.y, 2.5, 0, Math.PI * 2); sparksCtx.fill();
+
+    sparksCtx.globalCompositeOperation = 'source-over';
+    sparksCtx.globalAlpha = 1;
+    sparksCtx.restore();
+  }
+
+  // HUD
+  const pct = Math.round(fallenCount / dominoes.length * 100);
+  document.getElementById('domino-count').textContent = fallenCount.toLocaleString();
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+
+  // Caption
+  if (chainIndex < dominoes.length) {
+    const cd = dominoes[chainIndex];
+    document.getElementById('caption-text').textContent = getCaptionText(cd);
+    document.getElementById('caption').style.opacity = '1';
+  }
+
+  if (chainIndex < dominoes.length || particles.length > 0) {
+    requestAnimationFrame(animate);
+  } else {
+    onComplete();
+  }
+}
+
+function onComplete() {
+  running = false;
+  document.getElementById('domino-count').textContent = dominoes.length.toLocaleString();
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('progress-pct').textContent = '100%';
+  document.getElementById('panel-active').textContent = '完了！';
+  document.getElementById('caption').style.opacity = '0';
+  document.querySelectorAll('.pref-row.active').forEach(el => el.classList.remove('active'));
+  document.getElementById('end-msg').style.opacity = '1';
+}
+
+// ── Boot ──
+document.getElementById('start-btn').addEventListener('click', start);
+init().catch(err => {
+  console.error(err);
+  document.getElementById('intro-loading-text').textContent = '読み込みエラー。再読み込みください。';
+});
+</script>
+</body>
+</html>
